@@ -1,0 +1,35 @@
+group 'com.alpvengers.alp_ar_range'
+version '0.0.1'
+
+// AGP and the Kotlin Gradle plugin come from the host app's settings
+// (com.android.application 8.9.1, org.jetbrains.kotlin.android 2.3.10).
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+
+android {
+    namespace 'com.alpvengers.alp_ar_range'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    sourceSets {
+        main.java.srcDirs += 'src/main/kotlin'
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
+    }
+}
+
+dependencies {
+    implementation 'com.google.ar:core:1.56.0'
+}

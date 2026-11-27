@@ -1,0 +1,25 @@
+name: alp_ar_range
+description: ARKit / ARCore session that anchors a flat plate on the ground and reports its projected corners every frame.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.alpvengers.alp_ar_range
+        pluginClass: AlpArRangePlugin
+      ios:
+        pluginClass: AlpArRangePlugin
