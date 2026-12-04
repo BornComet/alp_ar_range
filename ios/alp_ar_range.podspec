@@ -4,7 +4,7 @@ Pod::Spec.new do |s|
   s.summary          = 'ARKit session that anchors a flat plate on the ground.'
   s.homepage         = 'https://pub.dev/packages/alp_ar_range'
   s.license          = { :type => 'MIT', :file => '../LICENSE' }
-  s.author           = { 'Alpvengers' => 'dev@alpvengers.com' }
+  s.author           = { 'Comet' => 'dev@comet.la' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
   s.dependency 'Flutter'

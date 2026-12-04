@@ -81,6 +81,13 @@ Each `ArFrame` carries:
 - `corners`: the plate's 4 corners in logical screen pixels, or `null` when
   the plate isn't placed or is off screen.
 
+## Releasing
+
+1. Bump `version` in `pubspec.yaml`, `ios/alp_ar_range.podspec` and
+   `android/build.gradle`, and add the release to `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag v0.1.1 && git push origin main v0.1.1`.
+3. GitHub Actions runs the tests and publishes to pub.dev.
+
 ## License
 
 MIT

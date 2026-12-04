@@ -3,3 +3,18 @@ build/
 .flutter-plugins
 .flutter-plugins-dependencies
 pubspec.lock
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Android
+android/.gradle/
+android/local.properties
+android/.cxx/
+
+# iOS
+ios/Pods/
+ios/.symlinks/
