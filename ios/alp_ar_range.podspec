@@ -1,9 +1,9 @@
 Pod::Spec.new do |s|
   s.name             = 'alp_ar_range'
-  s.version          = '0.0.1'
-  s.summary          = 'ARKit plate session for the Shooting range game.'
-  s.homepage         = 'https://github.com/alpvengers/mobile_app'
-  s.license          = { :type => 'Proprietary' }
+  s.version          = '0.1.0'
+  s.summary          = 'ARKit session that anchors a flat plate on the ground.'
+  s.homepage         = 'https://pub.dev/packages/alp_ar_range'
+  s.license          = { :type => 'MIT', :file => '../LICENSE' }
   s.author           = { 'Alpvengers' => 'dev@alpvengers.com' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'

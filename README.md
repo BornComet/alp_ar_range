@@ -1,0 +1,86 @@
+# alp_ar_range
+
+A Flutter plugin that runs an ARKit (iOS) or ARCore (Android) session, lets the
+user place a flat rectangular plate on the ground, and reports the plate's four
+corners in screen coordinates every frame. Draw your own Flutter widgets on top
+of those corners, for example targets on a shooting range.
+
+## Platforms
+
+| Platform | Engine | Minimum |
+|----------|--------|---------|
+| iOS      | ARKit + SceneKit | iOS 15.0 |
+| Android  | ARCore 1.56 | minSdk 24 |
+
+Other platforms show a black box and report `ArAvailability.unsupported`.
+
+## Setup
+
+### iOS
+
+Add a camera usage string to `ios/Runner/Info.plist`:
+
+```xml
+<key>NSCameraUsageDescription</key>
+<string>The camera is used to place targets in augmented reality.</string>
+```
+
+### Android
+
+The plugin declares the `CAMERA` permission and marks ARCore as **optional**,
+so your app still installs on devices without ARCore. Ask for the camera
+permission at runtime before showing the view (for example with
+`permission_handler`).
+
+## Usage
+
+```dart
+import 'package:alp_ar_range/alp_ar_range.dart';
+
+const ar = AlpArRange();
+
+// 1. Check support (ARCore may need to be installed first on Android).
+final availability = await ar.availability();
+if (availability == ArAvailability.needsInstall) {
+  await ar.ensureInstalled();
+}
+
+// 2. Show the AR camera view.
+AlpArView(
+  plateWidthMeters: 1.2,
+  plateHeightMeters: 0.3,
+  onCreated: (viewId) {
+    ar.frames(viewId).listen((frame) {
+      // frame.phase: scanning -> placing -> anchored
+      // frame.corners: 4 screen points of the plate once placed, else null
+      // frame.failure: why tracking is limited (light, motion, ...)
+    });
+    ar.setPhase(viewId, ArPhase.placing);
+  },
+);
+
+// 3. Move the plate preview to a screen point, then lock it on the ground.
+await ar.setPlacementPoint(viewId, const Offset(200, 500));
+await ar.confirmPlacement(viewId);
+
+// 4. Pause / resume with the app lifecycle, dispose when done.
+await ar.pause(viewId);
+await ar.resume(viewId);
+await ar.dispose(viewId);
+```
+
+## Frames
+
+Each `ArFrame` carries:
+
+- `tracking`: whether the camera is tracking normally.
+- `failure`: an `ArTrackingFailure` explaining limited tracking. `isFatal` is
+  true when the session can't continue (`sessionFailed`, `unsupported`).
+- `phase`: the current `ArPhase`.
+- `planeArea`: the total area in m² of the horizontal planes found so far.
+- `corners`: the plate's 4 corners in logical screen pixels, or `null` when
+  the plate isn't placed or is off screen.
+
+## License
+
+MIT
