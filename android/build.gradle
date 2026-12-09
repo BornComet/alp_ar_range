@@ -1,5 +1,5 @@
 group 'com.alpvengers.alp_ar_range'
-version '0.1.0'
+version '0.2.0'
 
 // AGP and the Kotlin Gradle plugin come from the host app's settings
 // (com.android.application 8.9.1, org.jetbrains.kotlin.android 2.3.10).

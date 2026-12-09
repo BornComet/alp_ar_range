@@ -45,6 +45,8 @@ internal class ArRangeView(
     viewId: Int,
     private val plateWidth: Float,
     private val plateHeight: Float,
+    private val plateDistance: Float,
+    private val plateElevation: Float,
     messenger: BinaryMessenger,
     hostResumed: Boolean,
     private val onDispose: () -> Unit,
@@ -75,13 +77,14 @@ internal class ArRangeView(
 
     // Commands from Flutter (main thread), read by the GL thread.
     @Volatile private var phase = PHASE_SCANNING
-    @Volatile private var placementX = -1f
-    @Volatile private var placementY = -1f
+    @Volatile private var resetDirection = true
     @Volatile private var confirmRequested = false
     @Volatile private var confirmPose: Pose? = null
 
     // Placement state (written on the GL thread).
     @Volatile private var previewPose: Pose? = null
+    /** Smoothed horizontal look direction (x, z) while placing. */
+    private var direction: FloatArray? = null
     private var anchor: Anchor? = null
     private var anchorPose: Pose? = null
     private var viewWidth = 0
@@ -90,7 +93,6 @@ internal class ArRangeView(
     private val viewMatrix = FloatArray(16)
     private val projMatrix = FloatArray(16)
     private val viewProj = FloatArray(16)
-    private val invViewProj = FloatArray(16)
     private val tmpIn = FloatArray(4)
     private val tmpOut = FloatArray(4)
 
@@ -140,19 +142,13 @@ internal class ArRangeView(
             confirmRequested = false
             confirmPose = null
         }
+        // The GL thread restarts the placement direction when placing begins.
+        if (value == PHASE_PLACING) {
+            previewPose = null
+            resetDirection = true
+        }
         // The GL thread detaches the anchor when the phase is not anchored.
         phase = value
-    }
-
-    /** [x], [y] in logical pixels; a negative value means the centre of the view. */
-    fun setPlacementPoint(x: Double, y: Double) {
-        if (x < 0 || y < 0) {
-            placementX = -1f
-            placementY = -1f
-        } else {
-            placementX = (x * density).toFloat()
-            placementY = (y * density).toFloat()
-        }
     }
 
     fun confirmPlacement() {
@@ -299,7 +295,7 @@ internal class ArRangeView(
             Matrix.multiplyMM(viewProj, 0, projMatrix, 0, viewMatrix, 0)
 
             val pose = if (currentPhase == PHASE_PLACING) {
-                if (tracking) placeOnGround(s, frame, camera)?.let { previewPose = it }
+                if (tracking) placeAhead(s, camera)?.let { previewPose = it }
                 previewPose
             } else {
                 anchoredPose(s, tracking)
@@ -359,63 +355,50 @@ internal class ArRangeView(
     }
 
     /**
-     * Plate pose under the aimed point: ARCore hit-test inside a ground plane
-     * polygon, otherwise the aiming ray on the largest ground plane (ARCore
-     * polygons are often incomplete). The plate stands upright above the
-     * ground, faces the camera, and stays within [MAX_DISTANCE] of it.
+     * Plate pose at [plateDistance] straight ahead of the camera, along the
+     * horizontal direction the phone faces, the same for every player. The
+     * plate's bottom edge stands [plateElevation] above the largest ground
+     * plane below the camera (or [DEFAULT_EYE_HEIGHT] below the camera when
+     * there is none), and it faces the camera. Returns null while the phone
+     * points at the floor or the sky, so the last preview stays.
      */
-    private fun placeOnGround(s: Session, frame: Frame, camera: Camera): Pose? {
-        if (viewWidth == 0 || viewHeight == 0) return null
-        val x = if (placementX < 0) viewWidth / 2f else placementX
-        val y = if (placementY < 0) viewHeight / 2f else placementY
-        val cam = camera.pose.translation
+    private fun placeAhead(s: Session, camera: Camera): Pose? {
+        if (resetDirection) {
+            resetDirection = false
+            direction = null
+        }
+        val pose = camera.pose
+        val cam = pose.translation
+        // The camera looks down -Z; keep the horizontal part.
+        val z = pose.zAxis
+        var fx = -z[0]
+        var fz = -z[2]
+        val length = sqrt(fx * fx + fz * fz)
+        if (length < MIN_HORIZONTAL_LOOK) return null
+        fx /= length
+        fz /= length
+        // Smoothing: the plate follows the phone without shaking with the hand.
+        direction?.let { previous ->
+            val sx = previous[0] * (1 - SMOOTHING) + fx * SMOOTHING
+            val sz = previous[1] * (1 - SMOOTHING) + fz * SMOOTHING
+            val mixed = sqrt(sx * sx + sz * sz)
+            if (mixed > 1e-3f) {
+                fx = sx / mixed
+                fz = sz / mixed
+            }
+        }
+        direction = floatArrayOf(fx, fz)
 
-        val hit = frame.hitTest(x, y).firstOrNull {
-            val t = it.trackable
-            t is Plane && isGround(t) && t.isPoseInPolygon(it.hitPose)
-        }
-        val ground = hit?.hitPose?.translation ?: run {
-            val plane = s.getAllTrackables(Plane::class.java)
-                .filter { isGround(it) }
-                .maxByOrNull { it.extentX * it.extentZ } ?: return null
-            rayOnPlane(x, y, plane.centerPose.ty()) ?: return null
-        }
-
-        val fx = ground[0] - cam[0]
-        val fz = ground[2] - cam[2]
-        val distance = sqrt(fx * fx + fz * fz)
-        if (distance > MAX_DISTANCE) {
-            ground[0] = cam[0] + fx / distance * MAX_DISTANCE
-            ground[2] = cam[2] + fz / distance * MAX_DISTANCE
-        }
-        val cx = ground[0]
-        val cy = ground[1] + plateHeight / 2 + LIFT_ABOVE_GROUND
-        val cz = ground[2]
-        if (sqrt((cam[0] - cx) * (cam[0] - cx) + (cam[2] - cz) * (cam[2] - cz)) < 1e-3f) return null
+        val groundY = s.getAllTrackables(Plane::class.java)
+            .filter { isGround(it) && it.centerPose.ty() < cam[1] }
+            .maxByOrNull { it.extentX * it.extentZ }
+            ?.centerPose?.ty() ?: (cam[1] - DEFAULT_EYE_HEIGHT)
+        val cx = cam[0] + fx * plateDistance
+        val cy = groundY + plateElevation + plateHeight / 2
+        val cz = cam[2] + fz * plateDistance
         // Rotation about Y so the plate's +Z faces the camera.
-        val yaw = atan2(cam[0] - cx, cam[2] - cz)
+        val yaw = atan2(-fx, -fz)
         return Pose(floatArrayOf(cx, cy, cz), floatArrayOf(0f, sin(yaw / 2), 0f, cos(yaw / 2)))
-    }
-
-    /** Intersection of the camera ray through view pixel (x, y) with the plane y = [planeY]. */
-    private fun rayOnPlane(x: Float, y: Float, planeY: Float): FloatArray? {
-        if (!Matrix.invertM(invViewProj, 0, viewProj, 0)) return null
-        val nx = 2f * x / viewWidth - 1f
-        val ny = 1f - 2f * y / viewHeight
-        fun unproject(z: Float): FloatArray {
-            tmpIn[0] = nx; tmpIn[1] = ny; tmpIn[2] = z; tmpIn[3] = 1f
-            Matrix.multiplyMV(tmpOut, 0, invViewProj, 0, tmpIn, 0)
-            return floatArrayOf(tmpOut[0] / tmpOut[3], tmpOut[1] / tmpOut[3], tmpOut[2] / tmpOut[3])
-        }
-        val near = unproject(-1f)
-        val far = unproject(1f)
-        val dx = far[0] - near[0]
-        val dy = far[1] - near[1]
-        val dz = far[2] - near[2]
-        if (dy > -1e-4f) return null // Not aiming at the ground.
-        val t = (planeY - near[1]) / dy
-        if (t <= 0f) return null
-        return floatArrayOf(near[0] + dx * t, planeY, near[2] + dz * t)
     }
 
     /** Plate corners (TL, TR, BR, BL) in logical pixels, or null when one is behind the camera. */
@@ -463,8 +446,12 @@ internal class ArRangeView(
         const val PHASE_PLACING = "placing"
         const val PHASE_ANCHORED = "anchored"
         private const val FAILURE_SESSION = "session_failed"
-        private const val MAX_DISTANCE = 12f
-        private const val LIFT_ABOVE_GROUND = 0.25f
+        /** Assumed eye height (m) when no ground plane is tracked. */
+        private const val DEFAULT_EYE_HEIGHT = 1.4f
+        /** Below this, the phone points too vertically to give a direction. */
+        private const val MIN_HORIZONTAL_LOOK = 0.2f
+        /** Share of the new look direction taken each frame. */
+        private const val SMOOTHING = 0.15f
         private const val NEAR = 0.05f
         private const val FAR = 200f
     }

@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'alp_ar_range'
-  s.version          = '0.1.0'
+  s.version          = '0.2.0'
   s.summary          = 'ARKit session that anchors a flat plate on the ground.'
   s.homepage         = 'https://pub.dev/packages/alp_ar_range'
   s.license          = { :type => 'MIT', :file => '../LICENSE' }

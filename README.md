@@ -1,9 +1,9 @@
 # alp_ar_range
 
-A Flutter plugin that runs an ARKit (iOS) or ARCore (Android) session, lets the
-user place a flat rectangular plate on the ground, and reports the plate's four
-corners in screen coordinates every frame. Draw your own Flutter widgets on top
-of those corners, for example targets on a shooting range.
+A Flutter plugin that runs an ARKit (iOS) or ARCore (Android) session, places a
+flat rectangular plate at a fixed distance straight ahead of the phone, and
+reports the plate's four corners in screen coordinates every frame. Draw your
+own Flutter widgets on top of those corners, for example targets on a shooting range.
 
 ## Platforms
 
@@ -49,6 +49,8 @@ if (availability == ArAvailability.needsInstall) {
 AlpArView(
   plateWidthMeters: 1.2,
   plateHeightMeters: 0.3,
+  plateDistanceMeters: 5, // same for every user (default 5 m)
+  plateElevationMeters: 0.8, // bottom edge above the ground (default 0.8 m)
   onCreated: (viewId) {
     ar.frames(viewId).listen((frame) {
       // frame.phase: scanning -> placing -> anchored
@@ -59,8 +61,8 @@ AlpArView(
   },
 );
 
-// 3. Move the plate preview to a screen point, then lock it on the ground.
-await ar.setPlacementPoint(viewId, const Offset(200, 500));
+// 3. While placing, the preview follows the direction the phone faces at
+//    plateDistanceMeters. Lock it in place:
 await ar.confirmPlacement(viewId);
 
 // 4. Pause / resume with the app lifecycle, dispose when done.
