@@ -114,12 +114,6 @@ class AlpArRangePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
                 view?.setPhase(call.argument<String>("phase") ?: ArRangeView.PHASE_SCANNING)
                 result.success(null)
             }
-            "setPlacementPoint" -> {
-                val x = (call.argument<Any>("x") as? Number)?.toDouble() ?: -1.0
-                val y = (call.argument<Any>("y") as? Number)?.toDouble() ?: -1.0
-                view?.setPlacementPoint(x, y)
-                result.success(null)
-            }
             "confirmPlacement" -> {
                 view?.confirmPlacement()
                 result.success(null)
@@ -192,6 +186,8 @@ class AlpArRangePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
                 viewId = viewId,
                 plateWidth = ((params?.get("plateWidth") as? Number)?.toFloat()) ?: DEFAULT_PLATE_WIDTH,
                 plateHeight = ((params?.get("plateHeight") as? Number)?.toFloat()) ?: DEFAULT_PLATE_HEIGHT,
+                plateDistance = ((params?.get("plateDistance") as? Number)?.toFloat()) ?: DEFAULT_PLATE_DISTANCE,
+                plateElevation = ((params?.get("plateElevation") as? Number)?.toFloat()) ?: DEFAULT_PLATE_ELEVATION,
                 messenger = messenger,
                 hostResumed = hostResumed,
                 onDispose = { views.remove(viewId) },
@@ -206,5 +202,7 @@ class AlpArRangePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
         const val VIEW_TYPE = "alp_ar_range/view"
         const val DEFAULT_PLATE_WIDTH = 2.6f
         const val DEFAULT_PLATE_HEIGHT = 0.6f
+        const val DEFAULT_PLATE_DISTANCE = 5f
+        const val DEFAULT_PLATE_ELEVATION = 0.8f
     }
 }

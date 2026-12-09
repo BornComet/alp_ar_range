@@ -52,11 +52,6 @@ class AlpArRange {
   Future<void> setPhase(int viewId, ArPhase phase) =>
       _invoke('setPhase', {'viewId': viewId, 'phase': phase.name});
 
-  Future<void> setPlacementPoint(int viewId, Offset? point) => _invoke(
-        'setPlacementPoint',
-        {'viewId': viewId, 'x': point?.dx ?? -1.0, 'y': point?.dy ?? -1.0},
-      );
-
   Future<void> confirmPlacement(int viewId) =>
       _invoke('confirmPlacement', {'viewId': viewId});
 

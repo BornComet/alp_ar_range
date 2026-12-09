@@ -27,11 +27,6 @@ public class AlpArRangePlugin: NSObject, FlutterPlugin {
     case "setPhase":
       view?.setPhase(args["phase"] as? String ?? "scanning")
       result(nil)
-    case "setPlacementPoint":
-      let x = (args["x"] as? NSNumber)?.doubleValue ?? -1
-      let y = (args["y"] as? NSNumber)?.doubleValue ?? -1
-      view?.setPlacementPoint(x < 0 || y < 0 ? nil : CGPoint(x: x, y: y))
-      result(nil)
     case "confirmPlacement":
       view?.confirmPlacement()
       result(nil)
@@ -71,6 +66,8 @@ class ArRangeViewFactory: NSObject, FlutterPlatformViewFactory {
       viewId: viewId,
       plateWidth: Float((params["plateWidth"] as? NSNumber)?.doubleValue ?? 2.6),
       plateHeight: Float((params["plateHeight"] as? NSNumber)?.doubleValue ?? 0.6),
+      plateDistance: Float((params["plateDistance"] as? NSNumber)?.doubleValue ?? 5),
+      plateElevation: Float((params["plateElevation"] as? NSNumber)?.doubleValue ?? 0.8),
       messenger: messenger,
       onDispose: { [weak plugin] in plugin?.remove(id: viewId) }
     )
