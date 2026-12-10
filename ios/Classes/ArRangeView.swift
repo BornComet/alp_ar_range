@@ -246,7 +246,8 @@ class ArRangeView: NSObject, FlutterPlatformView, ARSessionDelegate, FlutterStre
   private func groundY(_ frame: ARFrame, below cameraY: Float) -> Float {
     var best: (area: Float, y: Float)?
     for case let plane as ARPlaneAnchor in frame.anchors where plane.alignment == .horizontal {
-      if ARPlaneAnchor.isClassificationSupported, plane.classification == .ceiling { continue }
+      // Pattern match: Classification is Equatable only from iOS 16; apps may target iOS 15.
+      if ARPlaneAnchor.isClassificationSupported, case .ceiling = plane.classification { continue }
       let y = plane.transform.columns.3.y
       guard y < cameraY else { continue }
       let area = extentArea(plane)
