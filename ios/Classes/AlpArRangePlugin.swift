@@ -4,6 +4,7 @@ import UIKit
 
 public class AlpArRangePlugin: NSObject, FlutterPlugin {
   private var views: [Int64: ArRangeView] = [:]
+  private let lookHandler = LookStreamHandler()
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = AlpArRangePlugin()
@@ -11,6 +12,8 @@ public class AlpArRangePlugin: NSObject, FlutterPlugin {
     registrar.addMethodCallDelegate(instance, channel: channel)
     let factory = ArRangeViewFactory(messenger: registrar.messenger(), plugin: instance)
     registrar.register(factory, withId: "alp_ar_range/view")
+    let look = FlutterEventChannel(name: "alp_ar_range/look", binaryMessenger: registrar.messenger())
+    look.setStreamHandler(instance.lookHandler)
   }
 
   func add(_ view: ArRangeView, id: Int64) { views[id] = view }

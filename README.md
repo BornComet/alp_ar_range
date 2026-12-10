@@ -83,6 +83,32 @@ Each `ArFrame` carries:
 - `corners`: the plate's 4 corners in logical screen pixels, or `null` when
   the plate isn't placed or is off screen.
 
+## Look direction (no AR session)
+
+`lookDirections()` streams where the back camera points, about 60 times a
+second, from the OS sensor fusion: Core Motion attitude on iOS, the game
+rotation vector on Android. Unlike an integrated gyroscope rate it shows no
+visible drift while the phone is held still. Useful as a "phone as a gun sight"
+fallback when AR is not available.
+
+```dart
+final sub = const AlpArRange().lookDirections().listen(
+  (look) {
+    // look.yaw: heading in radians, counter-clockwise from above (arbitrary origin)
+    // look.pitch: radians, positive when the camera points up
+    // look.horizontal: ~0 when pointing straight up or down (yaw is then noise)
+  },
+  onError: (e) {
+    // PlatformException(code: 'unavailable'): no gyroscope on this phone
+    // (a virtual, compass-based rotation vector is not used: it lags and drifts).
+  },
+);
+```
+
+The heading origin is arbitrary and can change each time the stream is listened
+to again: compare directions within one subscription. Several listeners share
+one sensor stream.
+
 ## Releasing
 
 1. Bump `version` in `pubspec.yaml`, `ios/alp_ar_range.podspec` and

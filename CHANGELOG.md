@@ -1,3 +1,12 @@
+## 0.3.0
+
+- New `AlpArRange.lookDirections()`: where the back camera points, from the OS
+  sensor fusion (iOS Core Motion attitude, Android game rotation vector). For a
+  gyroscope sight that follows the phone without the drift of an integrated
+  gyroscope rate. Errors with code `unavailable` when the phone has no
+  gyroscope (Android phones without one can expose a virtual, compass-based
+  game rotation vector: it is not used).
+
 ## 0.2.0
 
 - **Breaking:** the plate is no longer placed where the user points.

@@ -11,6 +11,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.embedding.engine.plugins.lifecycle.HiddenLifecycleReference
 import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMessageCodec
@@ -21,6 +22,8 @@ import io.flutter.plugin.platform.PlatformViewFactory
 class AlpArRangePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
 
     private var channel: MethodChannel? = null
+    private var lookChannel: EventChannel? = null
+    private var lookHandler: LookStreamHandler? = null
     private var appContext: Context? = null
     private var activity: Activity? = null
     private var lifecycle: Lifecycle? = null
@@ -42,11 +45,18 @@ class AlpArRangePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
         appContext = binding.applicationContext
         channel = MethodChannel(binding.binaryMessenger, CHANNEL).also { it.setMethodCallHandler(this) }
         binding.platformViewRegistry.registerViewFactory(VIEW_TYPE, ViewFactory(binding.binaryMessenger))
+        val handler = LookStreamHandler(binding.applicationContext)
+        lookHandler = handler
+        lookChannel = EventChannel(binding.binaryMessenger, LOOK_CHANNEL).also { it.setStreamHandler(handler) }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel?.setMethodCallHandler(null)
         channel = null
+        lookChannel?.setStreamHandler(null)
+        lookChannel = null
+        lookHandler?.stop()
+        lookHandler = null
         appContext = null
         for (view in views.values.toList()) view.dispose()
         views.clear()
@@ -200,6 +210,7 @@ class AlpArRangePlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
     private companion object {
         const val CHANNEL = "alp_ar_range"
         const val VIEW_TYPE = "alp_ar_range/view"
+        const val LOOK_CHANNEL = "alp_ar_range/look"
         const val DEFAULT_PLATE_WIDTH = 2.6f
         const val DEFAULT_PLATE_HEIGHT = 0.6f
         const val DEFAULT_PLATE_DISTANCE = 5f

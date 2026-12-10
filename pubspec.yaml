@@ -1,6 +1,6 @@
 name: alp_ar_range
-description: ARKit / ARCore session that anchors a flat plate on the ground and reports its four projected screen corners every frame.
-version: 0.2.0
+description: ARKit / ARCore session that anchors a flat plate on the ground and reports its four projected screen corners every frame, plus the device look direction.
+version: 0.3.0
 repository: https://github.com/BornComet/alp_ar_range
 issue_tracker: https://github.com/BornComet/alp_ar_range/issues
 topics:

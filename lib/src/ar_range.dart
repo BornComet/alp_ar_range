@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'ar_frame.dart';
+import 'look_direction.dart';
 
 class AlpArRange {
   const AlpArRange();
@@ -60,6 +61,17 @@ class AlpArRange {
   Future<void> resume(int viewId) => _invoke('resume', {'viewId': viewId});
 
   Future<void> dispose(int viewId) => _invoke('dispose', {'viewId': viewId});
+
+  /// Where the back camera points, about 60 times a second, from the OS
+  /// sensor fusion (no AR session needed). Errors with a [PlatformException]
+  /// (code `unavailable`) when the phone has no gyroscope-based orientation.
+  ///
+  /// One shared broadcast stream: several listeners are fine.
+  Stream<LookDirection> lookDirections() => _look;
+
+  static final Stream<LookDirection> _look = const EventChannel('alp_ar_range/look')
+      .receiveBroadcastStream()
+      .map(LookDirection.fromList);
 
   Stream<ArFrame> frames(int viewId) => EventChannel('alp_ar_range/frames/$viewId')
       .receiveBroadcastStream()
