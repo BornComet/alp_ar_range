@@ -1,3 +1,8 @@
+## 0.3.1
+
+- iOS: builds again for apps targeting iOS 15. The ceiling-plane check uses a
+  pattern match, since `ARPlaneAnchor.Classification` is only Equatable from iOS 16.
+
 ## 0.3.0
 
 - New `AlpArRange.lookDirections()`: where the back camera points, from the OS
